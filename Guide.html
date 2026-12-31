@@ -7,17 +7,17 @@ small,b,a{color:#006b61}header small{color:#84e8d6;font-weight:700;letter-spacin
 h2{font-size:20px;margin:0 0 12px}section{background:white;padding:22px 27px;border:1px solid #dae4e7;border-radius:13px;margin-bottom:18px}
 a.btn{background:#8ee9d5;border-radius:6px;display:inline-block;color:#10283b;padding:8px 14px;font-weight:700;text-decoration:none;margin:6px 10px 0 0}
 pre{background:#112e41;color:#e3ffff;border-radius:8px;padding:16px;overflow:auto;font-size:14px}td,th{border-bottom:1px solid #dae4e7;text-align:left;padding:9px;vertical-align:top}td:first-child{font-weight:bold}table{width:100%;border-collapse:collapse}li{margin:5px 0}code{overflow-wrap:anywhere}aside{padding:12px;background:#fff4de;border-left:4px solid #de962a}
-@media print{header,header small,header a.btn{background:white;color:#10283b}pre{white-space:pre-wrap;color:#10283b}}@media(max-width:600px){main,header div{padding:16px}section{padding:14px;overflow-x:auto}h1{font-size:26px}header small{letter-spacing:0}body{overflow-wrap:anywhere}}</style><header><div><img alt="" src="assets/mark.png" width="48" height="48" style="vertical-align:middle;border-radius:10px;margin-right:12px"><small>SwitchLoupe　 /　 COMMUNITY EDITION　 1.0 BETA 4</small>
-<h1>LAN96455 の状態を読み解く</h1>
+@media print{header,header small,header a.btn{background:white;color:#10283b}pre{white-space:pre-wrap;color:#10283b}}@media(max-width:600px){main,header div{padding:16px}section{padding:14px;overflow-x:auto}h1{font-size:26px}header small{letter-spacing:0}body{overflow-wrap:anywhere}}</style><header><div><img alt="" src="assets/mark.png" width="48" height="48" style="vertical-align:middle;border-radius:10px;margin-right:12px"><small>SwitchLoupe　 /　 COMMUNITY EDITION　 1.0 BETA 5</small>
+<h1>LAN9645x と KSZ の状態を読み解く</h1>
 <p>Windows 11 x64　・　Linux DSA　・　読み取り専用診断</p>
 <a class="btn" href="Hardware.html">必要なハードと配線</a><a class="btn" href="DEMO.html">正常時と異常時の差を見る</a><a class="btn" href="FAE-DEMO.html">FAE 共有用の見本</a></div></header>
-<main><section><h2>01　接続方法を選ぶ</h2><table>
+<main><section><h2>Beta 5 ・ 実機未検証</h2><p>Bring-up Doctor は Linux の DT と管理経路から IC を自動識別します。実チップ ID は未読です。CRC・アライメント・破棄は累計です。別名の値が違う場合は合算せず未判定とします。FAE 版にも型番・バス種別・統計・VID が残ります。共有前に確認してください。LAN937x は対象外です。</p><pre>.\switchloupe.cmd demo --model KSZ9477 --case fault --out ksz-demo</pre><p>GUI デモと同梱の比較例は KSZ9477。実採取で型番指定は不要です。</p></section><section><h2>01　接続方法を選ぶ</h2><table>
 <tr><th>用途</th><th>必要なもの</th></tr>
 <tr><td>初めて試す</td><td>見本 HTML はブラウザだけで開けます。アプリの実行には別途 Python が必要です。デモ、保存 JSON の表示・比較と PCAP 照合は完全オフライン。</td></tr>
-<tr><td>Windows から実機を診断</td><td>PC から基板の Linux に SSH 接続。Linux ホストと IC は基板上で SPI 接続し、Managed モード、DT、対応 DSA ドライバが必要。PC の SPI 配線は不要。</td></tr>
+<tr><td>Windows から実機を診断</td><td>PC から基板の Linux に SSH 接続。Linux ホストと IC は基板上で SPI 接続（対応 KSZ は I²C も可）し、Managed モード、DT、対応 DSA ドライバが必要。PC の SPI 配線は不要。</td></tr>
 <tr><td>SSH が使えない</td><td>許可された対象 Linux に switchloupe.pyz をコピーし、Python 3.10 以上と zlib があればローカルで採取可能。snapshot.json を PC に戻せます。</td></tr>
-<tr><td>SPI が未配線</td><td>Ethernet ケーブルだけでは本ツールから IC の内部状態は取得できません。外部観測点の PCAP 照合を利用できます。Strap / EEPROM 単独動作の設定取得は対象外。</td></tr>
-</table><p>LAN96455S/F を主対象にした評価版です。系列検出は品種や S/F の確定を意味しません。基板の BOM と配線を照合してください。</p></section>
+<tr><td>管理バスが未配線</td><td>Ethernet ケーブルだけでは本ツールから IC の内部状態は取得できません。外部観測点の PCAP 照合を利用できます。Strap / EEPROM 単独動作の設定取得は対象外。</td></tr>
+</table><p>LAN9645x・KSZ9477・KSZ9567・KSZ9897 を対象にした評価版です。系列検出は品種や S/F の確定を意味しません。基板の BOM と配線を照合してください。</p></section>
 <section><h2>02　実機なしで試す</h2>
 <p><b>Python は同梱していません。</b> <a href="https://www.python.org/downloads/windows/">Python 3</a>（3.10 以上、zlib 付き）を先に用意します。pip は不要です。PATH 上の py -3、python.exe の順で確認します。環境変数 SWITCHLOUPE_PYTHON に python.exe の絶対パスを指定した場合は、それだけを使用します。</p>
 <pre>py -3 --version
@@ -29,10 +29,10 @@ pre{background:#112e41;color:#e3ffff;border-radius:8px;padding:16px;overflow:aut
 <section><h2>03　実機で採取する</h2>
 <p>Windows OpenSSH クライアントを使い、信頼済みホストへの鍵認証が非対話で成功することを確認。対象 Linux では sh、sysfs、iproute2 の JSON 出力が必要です。bridge、devlink、tc、ethtool、各ドライバ機能と権限によって取得範囲が変わります。非標準ポートは SSH の登録済み別名を使用してください。</p>
 <p>SSH 接続先に <code>user@host</code> または別名を記入し「スイッチを診断」。1 回の SSH で読み取り処理を実行します。タイムアウトは 90 秒。通信状態の変化や収集中断時は結果を採用せず再採取してください。複数の情報を順番に採取するため同時刻の保証はありません。</p>
-<aside>採取完了は Linux 情報の採取結果です。ASIC の反映、パケット転送、分離、PTP 同期精度を保証しません。802.1ad の場合は BSP 2026.12 の DBB-1306 に注意してください。OS 情報だけで BSP 版は確定できません。</aside></section>
+<aside>採取完了は Linux 情報の採取結果です。ASIC の反映、パケット転送、分離、PTP 同期精度を保証しません。LAN9645x で 802.1ad の場合は BSP 2026.12 の DBB-1306 に注意してください。OS 情報だけで BSP 版は確定できません。</aside></section>
 <section><h2>04　FAE への共有</h2>
 <p>GUI の保存先は <code>%LOCALAPPDATA%\SwitchLoupe-Community\runs</code>。report.html と snapshot.json は原本で、MAC、ネットワーク構成やドライバ情報を含みます。INCOMPLETE が残る場合は使用しないでください。</p>
-<p>「FAE 向け資料を確認して保存」で <b>FAE.html</b> を確認し、許可された場合だけ新しい名前で保存。送信機能はありません。IF、SPI、Bridge 名は対応を保った仮名にし、OS 識別情報、時刻、自由記述の原文、MAC 一覧、キュー詳細を除きます。VID・物理番号・速度・FDB の仮名対応（最大 100 件）・一部の統計値は残るため、開示可否を確認してください。顧客が許容する範囲で、機種・基板 Rev・BSP・期待した通信方向と再現手順を別途添えてください。</p>
+<p>「FAE 向け資料を確認して保存」で <b>FAE.html</b> を確認し、許可された場合だけ新しい名前で保存。送信機能はありません。IF、管理デバイス、Bridge 名は対応を保った仮名にし、OS 識別情報、時刻、自由記述の原文、MAC 一覧、キュー詳細を除きます。VID・物理番号・速度・FDB の仮名対応（最大 100 件）・一部の統計値は残るため、開示可否を確認してください。顧客が許容する範囲で、機種・基板 Rev・BSP・期待した通信方向と再現手順を別途添えてください。</p>
 <p>比較では同じ IF 名で対応づけ、同一起動 ID、時間順、ポート対応が確認できる場合に統計増分を表示します。途中のリセット、IC 交換や IF 名変更は追跡できません。共有用の仮名は比較ペア内でのみ対応します。</p></section>
 <section><h2>05　CLI と JSON</h2><p>展開先の PowerShell で実行。lab-switch は接続先に置換します。保存先は未作成か空のフォルダを指定してください。</p>
 <pre>.\switchloupe.cmd selftest
@@ -48,6 +48,6 @@ pre{background:#112e41;color:#e3ffff;border-radius:8px;padding:16px;overflow:aut
 .\switchloupe.cmd pcap .\examples\pcap\probe-leak.json</pre>
 <p>CLI 専用。両方とも合成データの DEMO。後者の isolated/block に漏れ 1 枚を表示します。実測時は <a href="examples/ethernet.json">Ethernet 用のひな型</a> をコピーし、送受信で異なる Ethernet PCAP / PCAPNG を計画と同じフォルダに保存。src、dst、EtherType（十進）、送信数、タグ条件を実測系に合わせます。ファイル名のみを指定してください。</p>
 <p>同じフローのペイロードと件数を比較します。完全採取を確認したときだけ complete、タグ保持確認時だけ preserve_tags を true にします。遮断判定には許可側の正常受信と遮断側の対照試験、controls_verified、前後の対照フレームが必要です。共通時計のない記録から同時観測は保証できません。出力 JSON は原本として扱います。実際の送信、配線や個体の同定は行いません。</p></section>
-<section><h2>07　評価範囲と参考資料</h2><p>2026-12-31　1.0.0-beta.4　未署名の評価版。Linux 上の模擬採取、合成 PCAP、保存・比較試験を実施。Windows 実行、実 SSH、実基板は未確認。専用ドライバ、設定適用、復旧、直接レジスタ操作、試験送信、量産判定は含みません。</p>
+<section><h2>07　評価範囲と参考資料</h2><p>2026-12-31　1.0.0-beta.5　未署名の評価版。Linux 上の模擬採取、合成 PCAP、保存・比較試験を実施。Windows 実行、実 SSH、実基板は未確認。専用ドライバ、設定適用、復旧、直接レジスタ操作、試験送信、量産判定は含みません。</p>
 <p>Microchip 公式製品ではありません。外部リンクはクリック時のみ接続します。</p>
 <a href="https://onlinedocs.microchip.com/oxy/GUID-DD2492A7-AC89-4ABA-A1C1-22E9A6F7E1C2-en-US-1/GUID-66EA40A0-24E0-40F2-9E9C-B51BBBC49A59.html">Microchip DS00006594A §1.2</a>　<a href="https://microchip-ung.github.io/bsp-doc/bsp/2026.12/release-notes/bsp-2026.12.html">BSP 2026.12</a>　Copyright (c) 2026, nekonoe41　<a href="LICENSE">BSD-3-Clause</a>　<a href="NOTICE.txt">非公式プロジェクト・商標について</a></section></main></html>

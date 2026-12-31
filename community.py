@@ -1,25 +1,30 @@
-"""SwitchLoupe Community 1.0 Beta 4. Read-only acquisition and offline reports."""
+"""SwitchLoupe Community 1.0 Beta 5. Read-only acquisition and offline reports."""
 import argparse,datetime as dt,hashlib,json,os,re,sys,tempfile
 from pathlib import Path
 
-VERSION='1.0.0-beta.4'
+VERSION='1.0.0-beta.5'
 SCHEMA='switchloupe.community/1'
-COUNTERS=('rx_errors','tx_errors','rx_crc_errors','rx_fcs_errors','rx_dropped','tx_dropped','rx_discards','tx_discards','rx_missed_errors','rx_crc','rx_fcs','rx_packets','tx_packets')
+from doctor import COUNTERS, MODELS, BUS, EVIDENCE, KSZ, examine
 SPI=('errors','timedout','messages','transfers')
-FIELDS={'link':'リンク','speed':'速度','duplex':'Duplex','autoneg':'自動交渉','bridge':'Bridge','protocol':'プロトコル','index':'物理ポート','admin':'管理状態','device':'機器'}
+FIELDS={'model':'IC','bus':'管理バス','link':'リンク','speed':'速度','duplex':'Duplex','autoneg':'自動交渉','bridge':'Bridge','protocol':'プロトコル','index':'物理ポート','admin':'管理状態','device':'機器'}
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec='microseconds')
 
-def demo(fault=False):
+def demo(fault=False, model="LAN9645x"):
     ports={}
     for i in range(1,4):
         ids=[100,200] if i==3 else [100 if i==1 or fault else 200]
-        ports[f'lan{i}']=dict(device='spi0.0',index=i,bridge='br0',admin=True,
+        ports[f'lan{i}']=dict(device='spi0.0',model=model,bus='SPI',evidence='DEMO',index=i,bridge='br0',admin=True,
             link=not (i==2 and fault),speed='Unknown!' if i==2 and fault else '1000Mb/s',
             duplex='Full',autoneg='on',protocol='802.1Q',
             vlans={str(v):dict(pvid=i!=3,untagged=i!=3) for v in ids},
             stats=dict(rx_crc_errors=128 if i==3 and fault else 0,rx_packets=12500),
             ptp='hardware-receive',merge=None,qdisc=[{'kind':'mq'}])
+    if model in KSZ:
+        for i,p in enumerate(ports.values(),1):
+            p['stats']=dict(rx_crc_err=p['stats']['rx_crc_errors'],
+                            rx_align_err=4 if fault and i==3 else 0,
+                            rx_discards=2 if fault and i==3 else 0)
     return dict(ports=ports,kernel='6.18.51-demo',boot_id='demo-boot',bsp='DEMO',
         spi={'spi0.0':dict(errors=0,timedout=0,messages=500)},warnings=[],
         fdb=[dict(mac='02:00:00:00:00:01',dev='lan1')],mdb=[])
@@ -29,7 +34,7 @@ def assess(r):
     for name,p in r['ports'].items():
         if p.get('admin') is True and p.get('link') is False:
             findings.append(f'{name} は管理上 UP、リンクは Down。相手側・配線・PHY を確認。')
-        if p.get('protocol')=='802.1ad':
+        if p.get('protocol')=='802.1ad' and str(p.get('model')).startswith('LAN9645'):
             findings.append(f'{name} は 802.1ad。BSP 2026.12 既知問題 DBB-1306 参照。対象版と実際のオフロードを別途確認。')
         if p.get('vlans') is None:
             findings.append(f'{name} の VLAN 情報は未取得。空の所属表とは区別してください。')
@@ -41,7 +46,7 @@ def assess(r):
         if any((s or {}).get(k,0) for k in ('errors','timedout')):
             findings.append(n+' で SPI エラーまたはタイムアウトの累積記録あり。')
     if not r['ports']:
-        findings.append('LAN9645x DSA ポート未検出。管理モード、SPI、DT、ドライバと権限を確認。')
+        findings.append('対象 DSA ポート未検出。管理モード、SPI / I²C、DT、ドライバと権限を確認。')
     return findings
 
 def prepare(r,mode):
@@ -50,7 +55,7 @@ def prepare(r,mode):
     status='NO_DEVICE' if not r['ports'] else 'PARTIAL' if partial else 'COLLECTED'
     r.update(version=VERSION,schema=SCHEMA,time=now(),mode=mode,status=status,shared=False)
     r['findings']=assess(r)
-    return r
+    return examine(r)
 
 def cleanstats(src,keys):
     if not isinstance(src,dict):return None
@@ -71,6 +76,9 @@ def share(r,names=None):
     for n,p in sorted(r['ports'].items()):
         d=dict(device=alias('SW',p.get('device')),bridge=alias('BR',p.get('bridge')),index=None,
             stats=cleanstats(p.get('stats'),COUNTERS),vlans=None,ptp=None,merge=None,qdisc=None)
+        for key, allowed in [('model',MODELS),('bus',BUS),('evidence',EVIDENCE)]:
+            if p.get(key) in allowed:
+                d[key]=p[key]
         if type(p.get('index')) is int and 0<=p['index']<=8:d['index']=p['index']
         for k in ('admin','link'):d[k]=p[k] if type(p.get(k)) is bool else None
         for k,valid in [('duplex',['Full','Half','full','half']),('autoneg',['on','off']),('protocol',['802.1Q','802.1ad'])]:
@@ -92,7 +100,7 @@ def share(r,names=None):
                                     vid if type(vid) is int and 0<=vid<=4095 else None])
         if len(out["learning"])>=100:break
     out['findings']=assess(out)
-    return out
+    return examine(out)
 
 def diff(a,b,same):
     lines=[]
@@ -120,8 +128,15 @@ def diff(a,b,same):
                 return ('U' if v['untagged'] else 'T')+('/P' if v['pvid'] else '')
             for v in sorted(set(l)|set(r),key=int):
                 if l.get(v)!=r.get(v):lines.append(f'{n} VID {v}　{tag(l.get(v))} → {tag(r.get(v))}')
-        if (x.get('device'),x.get('index'))==(y.get('device'),y.get('index')) and y.get('index') is not None:
-            counts(n,x.get('stats'),y.get('stats'))
+        if all(x.get(k)==y.get(k) for k in ('device','index','model','bus')) and y.get('index') is not None:
+            counts(n,x.get('mib'),y.get('mib'))
+            if not b.get('shared'):
+                extra={k:v for k,v in (y.get('stats') or {}).items() if k not in COUNTERS}
+                counts(n,x.get('stats'),extra)
+            if set(x.get('mib',{})) != set(y.get('mib',{})):
+                lines.append(n+' 正規化 MIB 項目に欠測または変化あり')
+            if x.get('mib_conflicts') or y.get('mib_conflicts'):
+                lines.append(n+' 別名の値が不一致の項目は差分未判定')
         else:lines.append(n+' 対応不確定のため統計差分なし')
     for n,s in (b.get('spi') or {}).items():counts(n+' SPI',(a.get('spi') or {}).get(n),s)
     return lines or ['比較可能な項目に差分なし。']
@@ -148,11 +163,13 @@ def load(file):
     d['schema']=SCHEMA  # Upgrade in memory, preserving the original acquisition version.
     d.pop('diff',None)
     d['findings']=assess(d)
-    return d
+    return examine(d)
 
 def publish(r,folder,old=None):
     from report import render
-    validate(r)
+    examine(validate(r))
+    if old:
+        examine(validate(old))
     names={}
     before=share(old,names) if old else None
     public=share(r,names)
@@ -188,7 +205,9 @@ def main(argv=None):
         if cmd=='selftest':continue
         q.add_argument('--out',help='出力先（空フォルダ）')
         q.add_argument('--json',action='store_true',help='原本を標準出力にも表示')
-        if cmd=='demo':q.add_argument('--case',choices=['normal','fault'],default='fault')
+        if cmd=='demo':
+            q.add_argument('--model',choices=('LAN9645x',*KSZ),default='LAN9645x')
+            q.add_argument('--case',choices=['normal','fault'],default='fault')
         if cmd=='diagnose':
             g=q.add_mutually_exclusive_group(required=True)
             g.add_argument('--ssh',metavar='HOST')
@@ -216,12 +235,16 @@ def main(argv=None):
         if a.command=='diagnose':
             from collector import collect
             r=prepare(collect(a.ssh,lambda msg:print(msg,file=sys.stderr,flush=True)),'LIVE')
-        elif a.command=='demo':r=prepare(demo(a.case=='fault'),'DEMO')
+        elif a.command=='demo':r=prepare(demo(a.case=='fault',a.model),'DEMO')
         else:
             r=load(a.snapshot)
             if a.command=='diff':old=load(a.previous)
         publish(r,out,old)
         print(json.dumps(r,ensure_ascii=False) if a.json else f"{r['mode']} / {r['status']}  {out.resolve()/'report.html'}")
+        if not a.json:
+            print("Bring-up Doctor | 実機未検証")
+            for row in r['doctor']:
+                print(" | ".join(str(v) for v in row.values()))
         return 0 if r['status']=='COLLECTED' else 3
     except Exception as exc:
         print('ERROR: '+str(exc),file=sys.stderr)

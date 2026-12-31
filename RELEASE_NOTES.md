@@ -1,27 +1,30 @@
-# SwitchLoupe Community Edition 1.0 Beta 4
+# SwitchLoupe Community Edition 1.0 Beta 5
 
 > [!WARNING]
-> **実機未検証の評価版です。** Linux ホスト上の模擬試験のみ実施。Windows GUI、実際の SSH 接続、SPI 通信、LAN96455S/F 実基板での採取・転送は未検証です。量産の合否判定には使えません。
+> **実機未検証の評価版です。** Linux ホスト上の模擬試験のみ実施。Windows GUI、実際の SSH 接続、SPI / I²C 通信、LAN9645x・KSZ 実基板での採取・転送は未検証です。量産の合否判定には使えません。
 >
-> **Not tested on physical hardware.** Linux host and simulated tests only. Windows GUI, live SSH, SPI and on-board acquisition and forwarding remain unverified. Do not use for production acceptance.
+> **Not tested on physical hardware.** Linux host and simulated tests only. Windows GUI, live SSH, SPI, I²C and on-board acquisition and forwarding remain unverified. Do not use for production acceptance.
 
-[Beta 4 downloads](https://github.com/nekonoe41/switchloupe/releases/tag/v1.0.0-beta.4)
+[Beta 5 downloads](https://github.com/nekonoe41/switchloupe/releases/tag/v1.0.0-beta.5)
 
-**Pre-release · v1.0.0-beta.4 · BSD-3-Clause · nekonoe41**
+**Pre-release · v1.0.0-beta.5 · BSD-3-Clause · nekonoe41**
 
-Read-only Linux DSA diagnostics for LAN9645x, with a Windows GUI, portable Python CLI and Japanese HTML reports. Independent project, unaffiliated with Microchip Technology Inc.
+Read-only Linux DSA diagnostics for LAN9645x and KSZ9477/9567/9897, with a Windows GUI, portable Python CLI and Japanese HTML reports. Independent project, unaffiliated with Microchip Technology Inc.
 
 ## インストール
 
 1. Windows 11 x64 では Python 3.10 以上の 3 系（zlib 付き）を別途用意します。旧版の runtime フォルダは使いません。
-2. SwitchLoupe-CE-1.0-Beta4-Portable.zip を新しいフォルダに展開します。組み込み済みの見本 DEMO.html と FAE-DEMO.html はブラウザだけで閲覧できます。
+2. SwitchLoupe-CE-1.0-Beta5-Portable.zip を新しいフォルダに展開します。組み込み済みの見本 DEMO.html と FAE-DEMO.html はブラウザだけで閲覧できます。
 3. Check-Windows.cmd を実行後、Start.cmd からオフラインデモを選択します。Linux では展開先で `python3 -I -S -B switchloupe.pyz selftest` を実行できます。
 
-## Changes since Beta 3
+## Changes since Beta 4
 
-- SwitchLoupe branding, Windows icons and self-contained report logo.
-- Run `switchloupe.cmd` on Windows or `python3 -I -S -B switchloupe.pyz` on Linux. Use SWITCHLOUPE_PYTHON for a custom interpreter.
-- Existing Beta 3 snapshots remain readable. The original capture time and software version are preserved. New reports use the new schema identifier. Existing runs stay in their original folder.
+- Experimental KSZ9477, KSZ9567 and KSZ9897 Linux DSA support over SPI or I²C alongside LAN9645x over SPI. LAN937x is out of scope.
+- Automatic Linux device identification from Device Tree and driver information. This does not verify physical silicon IDs.
+- Normalized MIB values and differences in local and FAE reports. Conflicting aliases are flagged and excluded from deltas.
+- Bring-up Doctor in CLI, JSON and HTML with link, bus, VLAN and counter checks. No active forwarding tests.
+- Try `python3 -I -S -B switchloupe.pyz demo --model KSZ9477 --out ksz-demo` in the extracted directory. The GUI demo and packaged examples also use KSZ9477.
+- Existing Beta 3 and Beta 4 snapshots remain readable. Check disclosure of model, bus, counters and VLAN IDs before sharing the FAE report.
 
 ## Runtime and licensing
 
@@ -31,4 +34,4 @@ Read-only Linux DSA diagnostics for LAN9645x, with a Windows GUI, portable Pytho
 
 ## Limitations
 
-Linux host and simulated data tests only. Windows execution, GUI rendering, real SSH, SPI and forwarding remain unverified. Unsigned evaluation software. A successful collection does not certify hardware operation. Review FAE.html before sharing it. Do not post raw snapshots or captures in public issues.
+Linux host and simulated data tests only. Windows execution, GUI rendering, real SSH, SPI, I²C and forwarding remain unverified. Unsigned evaluation software. A successful collection does not certify hardware operation. Review FAE.html before sharing it. Do not post raw snapshots or captures in public issues.

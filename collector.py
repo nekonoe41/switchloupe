@@ -1,4 +1,4 @@
-"""Community Edition. Read-only LAN9645x Linux DSA observations from RC3.
+"""Community Edition. Read-only LAN9645x and KSZ Linux DSA observations.
 
 Only a fixed query script goes to the target. No remote Python or extra driver
 is required. The script does not upload files, change settings or send probes.
@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from doctor import identify, KSZ
 
 # The target's native shell handles the entire batch in one session. No user
 # input is substituted into this script. Preserve command status per section.
@@ -57,9 +58,9 @@ for n in /sys/class/net/*; do
  test -L "$n/device" || continue
  d=$(readlink -f "$n/device") || continue
  drv=$(readlink -f "$d/driver")
- c=$(tr '\000' ',' < "$d/of_node/compatible")
+ c=$(tr '\000' ';' < "$d/of_node/compatible")
  case "$c ${drv##*/}" in
-   *lan9645[x579]*) ;;
+   *lan9645[x579]*|microchip,ksz9477*|microchip,ksz9567*|microchip,ksz9897*) ;;
    *) continue ;;
  esac
  name=${n##*/}
@@ -234,12 +235,14 @@ def collect(host, progress=None):
         if len(fields) != 4 or name not in initial or name not in final:
             raise ValueError("ポート一覧が不整合。再採取してください")
         path, driver, compat, phys = fields
-        devices = [p for p in path.split("/") if re.fullmatch(r"spi[0-9]+\.[0-9]+", p)]
-        if len(devices) != 1 or not re.search(r"lan9645[x579]", driver + " " + compat):
-            warnings.append(name + " SPI 対応未確認のため除外")
+        identity = identify(path, driver, compat)
+        if identity is None:
+            warnings.append(name + " 型番・ドライバ・バスの対応未確認のため除外")
             continue
-        device = devices[0]
-        if device not in spi:
+        model, bus, device, evidence = identity
+        if any(q['device'] == device and q['model'] != model for q in ports.values()):
+            raise ValueError("同一デバイスで型番不一致。DT とバス経路を確認")
+        if bus == "SPI" and device not in spi:
             spi[device] = {k: int(v) for k,v in re.findall(
                 r"(?m)^([a-z_]+)=(\d+)$", data.get("spi." + device) or "")}
             if "errors" not in spi[device]:
@@ -280,22 +283,35 @@ def collect(host, progress=None):
             vlans = None
         if vlans is None:
             warnings.append(name + " VLAN 行なし・形式不明")
-        stats = {k.strip():int(v) for k,v in re.findall(
-            r"(?m)^\s*([^:\n]+):[ \t]*([0-9]+)[ \t]*$", data.get("stats."+name) or "")}
+        stats = {}
+        duplicates = set()
+        for label, value in re.findall(
+                r"(?m)^[ \t]*([^:\n]+):[ \t]*([0-9]+)[ \t]*$", data.get("stats."+name) or ""):
+            label = label.strip()
+            if label in stats:
+                duplicates.add(label)
+            stats[label] = int(value)
+        for label in duplicates:
+            del stats[label]
+        if duplicates:
+            warnings.append(name + " 重複 MIB 項目を除外")
         index = _index(devlink, name, phys)
+        if model in KSZ and index is not None and index > 6:
+            index = None
         if index is None:
             warnings.append(name + " 物理番号が不明または不整合")
-        missing = [k for k in ("status","stats","ptp","merge") if not data.get(k+"."+name)]
+        required = ("status","stats") if model in KSZ else ("status","stats","ptp","merge")
+        missing = [k for k in required if not data.get(k+"."+name)]
         if missing:
             warnings.append(name + " 未取得 " + ", ".join(missing))
-        ports[name] = dict(device=device, index=index, bridge=bridge, driver=driver,
+        ports[name] = dict(device=device, model=model, bus=bus, evidence=evidence, index=index, bridge=bridge, driver=driver,
                            admin=admin, link=carrier, speed=attr.get("Speed",""),
                            duplex=attr.get("Duplex",""), autoneg=attr.get("Auto-negotiation",""),
                            protocol=proto, vlans=vlans, stats=stats or None,
                            ptp=data.get("ptp."+name), merge=data.get("merge."+name),
                            qdisc=parsed("qdisc."+name))
     if not ports:
-        warnings.append("LAN9645x の DSA ポートを検出できません。SPI・DT・ドライバ・sysfs を確認")
+        warnings.append("対象の DSA ポートを検出できません。SPI / I²C・DT・ドライバ・sysfs を確認")
     for p in ports.values():
         if p["index"] is not None and sum(q["device"] == p["device"] and q["index"] == p["index"]
                                            for q in ports.values()) > 1:

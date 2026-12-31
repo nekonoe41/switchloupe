@@ -1,6 +1,8 @@
-# SwitchLoupe | LAN96455S/F の実機診断に必要なもの
+# SwitchLoupe | LAN9645x / KSZ の実機診断に必要なもの
 
-**Windows PC に USB-SPI アダプタは不要です。** 実機を診断する場合、SPI を制御するのは基板上の Linux ホストです。Community Edition はその Linux に問い合わせます。外部の SPI アダプタで IC に直接アクセスする機能はありません。
+実機未検証。KSZ9477 / KSZ9567 / KSZ9897 は Linux DSA の SPI または I²C 構成が対象です。SPI 配線の説明は SPI 使用時のみ適用します。I²C は回路図と DT でバス番号、アドレス、SCL / SDA とドライバを照合してください。どちらも CPU ポートの配線と管理経路は別です。バス走査やレジスタへの直接アクセスは行いません。
+
+**Windows PC に USB-SPI アダプタは不要です。** 実機を診断する場合、管理バスを制御するのは基板上の Linux ホストです。Community Edition はその Linux に問い合わせます。外部の SPI アダプタで IC に直接アクセスする機能はありません。
 
 ## 手元の構成で何ができるか
 
@@ -14,9 +16,9 @@
 
 ## 配線とソフトウェア
 
-1. **基板の管理経路**　回路図で Linux SoC の SPI コントローラと IC のクロック、チップセレクト、送受信、基準 GND を確認します。電源、I/O 電圧、リセット、基準クロック、起動時ストラップは実際の型番と基板 Rev の設計資料を優先します。既存の SPI バスへ第 2 のマスタを追加しないでください。
+1. **基板の管理経路（SPI の場合）**　回路図で Linux SoC の SPI コントローラと IC のクロック、チップセレクト、送受信、基準 GND を確認します。電源、I/O 電圧、リセット、基準クロック、起動時ストラップは実際の型番と基板 Rev の設計資料を優先します。既存の SPI バスへ第 2 のマスタを追加しないでください。
 2. **データ経路**　CPU ポートと Linux 側 Ethernet MAC の接続、PHY、各外部コネクタの対応を回路図と Device Tree で突合します。SPI は管理用です。下記の評価例ではホストとのフレーム転送に RGMII を使います。LAN96455 の独自基板では実設計を確認してください。
-3. **対象 Linux**　対応するカーネル、DTB、rootfs を用意し、LAN9645x DSA ドライバがバインドされた状態で起動します。sh、sysfs、procfs、iproute2 の ip と bridge（JSON 対応）、cat、grep、head、readlink、tr、uname を確認します。devlink、ethtool、tc や SPI 統計が不足すると一部の結果は未取得になります。専用カーネルパッチと対象側 Python は SSH 採取では不要です。
+3. **対象 Linux**　対応するカーネル、DTB、rootfs を用意し、対象の DSA ドライバがバインドされた状態で起動します。sh、sysfs、procfs、iproute2 の ip と bridge（JSON 対応）、cat、grep、head、readlink、tr、uname を確認します。devlink、ethtool、tc や SPI 統計が不足すると一部の結果は未取得になります。専用カーネルパッチと対象側 Python は SSH 採取では不要です。
 4. **Windows 側**　GUI は Windows PowerShell 5.1、WinForms と別途導入した Python 3.10 以上の 3 系（zlib 付き） を使用します。実機には Windows OpenSSH Client、対象側 SSH サーバー、登録済みホスト鍵、非対話で接続可能な認証環境が必要です。管理用 Ethernet の例では PC の NIC 1 口と適切な LAN ケーブルを使用します。可能なら評価対象の VLAN に依存しない管理経路を確保してください。
 5. **リンク試験**　確認したいポートに対応するケーブルと既知の正常な通信相手を接続します。未接続ポートの Link Down は故障とは限りません。必要に応じてシリアルコンソールを起動ログの採取に使います。PC の USB-UART と USB-SPI は用途が異なります。
 
@@ -40,7 +42,7 @@ bridge -j vlan show
 | 症状 | 次に確認すること |
 |---|---|
 | SSH 接続失敗 | 管理 IP への経路、OpenSSH、登録済みホスト鍵、鍵認証、sh の実行権限。IC の故障は判断できません |
-| NO_DEVICE | Managed 起動、電源、リセット、SPI、DTB、ドライバ、DSA のネットワーク IF。CE は sysfs に spiN.C と LAN9645x の識別情報が見える構成を対象にします |
+| NO_DEVICE | Managed 起動、電源、リセット、管理バス、DTB、ドライバ、DSA のネットワーク IF。CE は sysfs に 管理デバイスと対応 IC の識別情報が見える構成を対象にします |
 | PARTIAL | 診断の注意欄でツール不足、権限、非対応機能を確認。VLAN 行なしと所属なしを区別します |
 | ポート番号が不明 | devlink と phys_port_name、DT、回路図を照合。Linux IF 名からコネクタ番号を推定しません |
 | Linux 設定は合うが通信できない | 送受信端末とタグ、許可・遮断の両方向を確認。必要なら TAP または検証済みのミラーで記録します。別端末での送信キャプチャはタグオフロードに注意してください |

@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='SwitchLoupe 評価 & ') as t:
     for name in ('SwitchLoupe.ps1','switchloupe.cmd'):
         assert 'launch.py' in (folder/name).read_text(encoding='utf-8-sig')
     with zipfile.ZipFile(folder/'switchloupe.pyz') as z:
-        assert set(z.namelist())=={'LICENSE','NOTICE.txt','__main__.py','community.py','report.py','assets/mark.png','collector.py','captures.py'}
+        assert set(z.namelist())=={'LICENSE','NOTICE.txt','__main__.py','community.py','report.py','assets/mark.png','collector.py','doctor.py','captures.py'}
         for name in z.namelist():
             raw=z.read(name)
             assert raw==(source/name).read_bytes()
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix='SwitchLoupe 評価 & ') as t:
         return p.stdout.decode()
     run(entry='verify.py')
     run('selftest',entry='switchloupe.pyz')
-    assert run('--version').strip()=='1.0.0-beta.4'
+    assert run('--version').strip()=='1.0.0-beta.5'
     if os.name=='nt':
         def via_cmd(entry, args, runtime, expected):
             env=dict(os.environ,SWITCHLOUPE_PYTHON=runtime)
@@ -80,6 +80,14 @@ with tempfile.TemporaryDirectory(prefix='SwitchLoupe 評価 & ') as t:
         assert sha(folder/(orig+'.html'))==sha(dest/'比較'/(new+'.html'))
     shared=(folder/'FAE-DEMO.html').read_text(encoding='utf8')
     assert all(x not in shared for x in ['lan1','lan2','02:00:00','spi0.0','br0'])
+    for expected in ('Bring-up Doctor','KSZ9477','rx_crc_errors','rx_align_errors','rx_discards','+128','+4','+2'):
+        assert expected in shared,expected
+    for sku in ('KSZ9477','KSZ9567','KSZ9897','LAN9645x'):
+        doc=json.loads(run('demo','--model',sku,'--json','--out',sku))
+        assert doc['ports']['lan3']['model']==sku and doc['doctor']
+        assert doc['ports']['lan3']['mib']['rx_crc_errors']==128
+    run('demo','--model','LAN9372',rc=2)
+    print('PASS demo selection, normalized FAE counters and doctor checks')
     assert 'MAC1' in shared and 'Port1' in shared
     for case,status in [('probe','PASS'),('probe-leak','FAIL')]:
         h=json.loads(run('pcap',a/'pcap'/(case+'.json')))

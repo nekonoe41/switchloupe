@@ -1,3 +1,4 @@
+test_ksz_shell (test_batch.Fixture.test_ksz_shell) ... ok
 test_shell (test_batch.Fixture.test_shell) ... ok
 test_ad (test_ce.CE.test_ad) ... ok
 test_changed (test_ce.CE.test_changed) ... ok
@@ -26,8 +27,19 @@ test_normal (test_collect.Collect.test_normal) ... ok
 test_torn (test_collect.Collect.test_torn) ... ok
 test_unknown_mapping (test_collect.Collect.test_unknown_mapping) ... ok
 test_vlan_drift (test_collect.Collect.test_vlan_drift) ... ok
+test_bad_index (test_doctor.Doctor.test_bad_index) ... ok
+test_conflict (test_doctor.Doctor.test_conflict) ... ok
+test_different_ic (test_doctor.Doctor.test_different_ic) ... ok
+test_exact_duplicate (test_doctor.Doctor.test_exact_duplicate) ... ok
+test_ksz (test_doctor.Doctor.test_ksz) ... ok
+test_lan (test_doctor.Doctor.test_lan) ... ok
+test_missing (test_doctor.Doctor.test_missing) ... ok
+test_no_guess (test_doctor.Doctor.test_no_guess) ... ok
+test_normalize (test_doctor.Doctor.test_normalize) ... ok
+test_recomputed (test_doctor.Doctor.test_recomputed) ... ok
+test_reports (test_doctor.Doctor.test_reports) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 0.162s
+Ran 40 tests in 0.719s
 
 OK

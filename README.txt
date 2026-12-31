@@ -1,7 +1,9 @@
-SwitchLoupe Community Edition 1.0 Beta 4   |   1.0.0-beta.4   |   Windows 11 x64
+SwitchLoupe Community Edition 1.0 Beta 5   |   1.0.0-beta.5   |   Windows 11 x64
 2026-12-31   評価用・未署名   /   Microchip 公式製品ではありません
 
 必要機材と配線の確認は Hardware.html を開いてください。
+
+Bring-up Doctor は Linux の DT と管理経路から IC を自動識別します。実チップ ID は未読です。CRC・アライメント・破棄は累計です。別名の値が違う場合は合算せず未判定とします。FAE 版にも型番・バス種別・統計・VID が残ります。共有前に確認してください。LAN937x は対象外です。
 
 00  Python 3.10 以上の 3 系（zlib 付き）を別途用意してください。pip は不要です。
     py -3 または PATH 上の python.exe を使用します。詳細は Guide.html を参照。
@@ -10,8 +12,8 @@ SwitchLoupe Community Edition 1.0 Beta 4   |   1.0.0-beta.4   |   Windows 11 x64
 03  Check-Windows.cmd でオフライン自己試験を実施してください。
 04  Start.cmd を起動し「オフラインデモ」で確認してください。
 
-実機は Windows → SSH → 対象 Linux → SPI → LAN96455 の構成です。
-Windows PC に USB-SPI は不要です。基板上の SPI と Linux DSA が必要です。
+実機未検証。Windows → SSH → Linux DSA → LAN9645x（SPI）または KSZ9477 / KSZ9567 / KSZ9897（SPI・I²C）。
+Windows PC に USB-SPI は不要です。基板上の管理バスと Linux DSA が必要です。
 デモ、保存データの再表示・比較、保存済み PCAP の照合には SPI は不要です。
 GUI 起動が組織の実行ポリシーで制限されている場合は管理者に確認してください。
 利用が認められた環境で switchloupe.cmd selftest から CLI でも利用できます。

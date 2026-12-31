@@ -1,5 +1,5 @@
 Host linux 3.12.16
-SwitchLoupe-CE-1.0-Beta4-Portable.zip 102428 cdee71447b9c9d53d805470c7fa130b3a957ac4a2893d3ecd4720e9bd671a56b
+SwitchLoupe-CE-1.0-Beta5-Portable.zip 109443 0492704d6ef6473da337119a42a8bfbc06e09ae9cb674e2eec6431b4a4ba406d
 PASS BSD identity, external Python launchers and runtime exclusion
 PASS manifest 27 entries
 PASS code matches CE source, no RC3 binary or configuration entry points
@@ -21,6 +21,12 @@ PASS launch.py demo 0
 PASS launch.py demo 4
 PASS launch.py report 0
 PASS launch.py diff 0
+PASS launch.py demo 0
+PASS launch.py demo 0
+PASS launch.py demo 0
+PASS launch.py demo 0
+PASS launch.py demo 2
+PASS demo selection, normalized FAE counters and doctor checks
 PASS launch.py pcap 0
 PASS launch.py pcap 0
 PASS logo, offline reports and guide assets

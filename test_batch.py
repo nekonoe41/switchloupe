@@ -7,6 +7,15 @@ import collector
 @unittest.skipUnless(os.name=='posix','POSIX fixture')
 class Fixture(unittest.TestCase):
     def test_shell(self):
+        self.fixture('microchip,lan9645x-switch','lan9645x-switch','spi1.0/switch','LAN9645x')
+
+    def test_ksz_shell(self):
+        for model in ('KSZ9477','KSZ9567','KSZ9897'):
+            for bus,driver in [('spi1.0','ksz-switch'),('i2c-2/2-005f','ksz9477-switch')]:
+                with self.subTest(model=model,bus=bus):
+                    self.fixture('microchip,'+model.lower(),driver,bus,model)
+
+    def fixture(self,compatible,driver,bus,model):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t).resolve()
             def put(path,txt):
@@ -16,10 +25,12 @@ class Fixture(unittest.TestCase):
                 return p
             put('etc/os-release','ID=demo\n')
             put('proc/sys/kernel/random/boot_id','one\n')
-            put('sys/devices/spi1.0/switch/of_node/compatible','microchip,lan9645x-switch\x00')
+            chip='sys/devices/'+bus
+            put(chip+'/of_node/compatible',compatible+'\x00')
+            (root/chip/'driver').symlink_to(root/driver)
             put('sys/bus/spi/devices/spi1.0/statistics/errors','0\n')
             put('sys/class/net/lan3/phys_port_name','p2\n')
-            (root/'sys/class/net/lan3/device').symlink_to(root/'sys/devices/spi1.0/switch')
+            (root/'sys/class/net/lan3/device').symlink_to(root/chip)
             for name,response in {
                 'uname':'echo kernel',
                 'ip':'''echo '[{"ifname":"lan3","flags":["UP","LOWER_UP"],"master":"br0"},{"ifname":"br0","linkinfo":{"info_kind":"bridge","info_data":{"vlan_protocol":"802.1Q"}}}]' ''',
@@ -42,4 +53,5 @@ class Fixture(unittest.TestCase):
             self.assertEqual(r['warnings'],[])
             self.assertEqual(r['ports']['lan3']['stats']['rx_errors'],7)
             self.assertEqual(r['ports']['lan3']['vlans']['77'],dict(pvid=True,untagged=True))
-            self.assertEqual(r['ports']['lan3']['device'],'spi1.0')
+            self.assertEqual(r['ports']['lan3']['model'],model)
+            self.assertEqual(r['ports']['lan3']['device'], '2-005f' if 'i2c' in bus else 'spi1.0')

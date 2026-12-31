@@ -61,7 +61,7 @@ function Show-Issue($message) {
         [void][Windows.Forms.MessageBox]::Show($main,[string]$message,'SwitchLoupe','OK','Warning')
     }
 }
-$main = New-UiForm 'SwitchLoupe Community Edition 1.0 Beta 4' 570
+$main = New-UiForm 'SwitchLoupe Community Edition 1.0 Beta 5' 570
 $banner = New-UiElement $main card '' 0 0 770 92 $navy 'White'
 $mark = [Windows.Forms.PictureBox]::new()
 $mark.SetBounds(20,12,68,68)
@@ -69,8 +69,8 @@ $mark.SizeMode = 'Zoom'
 $mark.Image = [Drawing.Image]::FromFile((Join-Path $rootDir 'assets\mark.png'))
 $banner.Controls.Add($mark)
 $null = New-UiElement $banner label 'SwitchLoupe' 99 8 355 46 $navy 'White' 23 $true
-$null = New-UiElement $banner label 'COMMUNITY EDITION   /   1.0 BETA 4' 101 53 390 25 $navy '#8CE0D1' 10 $true
-$null = New-UiElement $banner label 'LAN9645x    •    Linux DSA' 512 19 242 30 $navy 'White' 12 $true
+$null = New-UiElement $banner label 'COMMUNITY EDITION   /   1.0 BETA 5' 101 53 390 25 $navy '#8CE0D1' 10 $true
+$null = New-UiElement $banner label 'LAN9645x  /  KSZ' 512 19 242 30 $navy 'White' 12 $true
 $null = New-UiElement $banner label '個人開発・非公式    /    BSD-3-Clause' 513 49 241 25 $navy '#C0D6E6' 10
 $targetBox = New-UiElement $main card '' 24 110 722 158 'White' $navy
 $null = New-UiElement $targetBox label '01    Linux ホストを診断' 18 11 350 30 'White' $navy 13 $true
@@ -79,7 +79,7 @@ $address = New-UiElement $targetBox text '' 126 52 350 32 'White' $navy 12
 $address.AccessibleName = 'SSH 接続先'
 $diagnose = New-UiElement $targetBox button 'スイッチを診断' 496 46 204 42 $green 'White' 11 $true
 $null = New-UiElement $targetBox label '例  user@host  または登録済みの SSH 別名。事前に OpenSSH で接続を確認してください。' 18 92 694 27 'White' $muted 10
-$null = New-UiElement $targetBox label 'PC と基板は SSH 接続。基板の Linux とスイッチ IC の間には SPI が必要です。' 18 118 694 27 'White' $muted 10
+$null = New-UiElement $targetBox label '実機未検証。基板上は LAN9645x が SPI、対応 KSZ は SPI または I²C。' 18 118 694 27 'White' $muted 10
 $offline = New-UiElement $main card '' 24 282 722 77 'White' $navy
 $demo = New-UiElement $offline button 'オフラインデモ' 252 17 170 42 '#DFF4EF' $green 10 $true
 $compare = New-UiElement $offline button '2 件のスナップショットを比較' 435 17 265 42 '#E5EFF6' $navy 10 $true
@@ -207,7 +207,7 @@ $loadReport.Add_Click({
         if ($file) { Start-Collection @('report',$file) }
     } catch { Show-Issue $_.Exception.Message }
 })
-$demo.Add_Click({ Start-Collection @('demo') })
+$demo.Add_Click({ Start-Collection @('demo','--model','KSZ9477') })
 $diagnose.Add_Click({
     $name = $address.Text.Trim()
     if ($name -notmatch '^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9][A-Za-z0-9_.-]*$') {
@@ -253,7 +253,7 @@ $main.Add_FormClosing({
         $status.Text = '処理の終了後に閉じてください。'
     }
 })
-$main.Add_Shown({ if ($SmokeTest) { Start-Collection @('demo') } })
+$main.Add_Shown({ if ($SmokeTest) { Start-Collection @('demo','--model','KSZ9477') } })
 $main.ResumeLayout($true)
 try { [void]$main.ShowDialog() } finally { $clock.Dispose(); $main.Dispose() }
 exit $script:exitCode

@@ -121,7 +121,7 @@ def render(r):
     parts = [
         HEAD,
         '<header><div><div class="bar"><div class="brand"><img alt="" width="42" height="42" class="logo" src="data:image/png;base64,'+MARK+'">'
-        'SwitchLoupe <small>Community Edition　1.0 Beta 4</small></div><div class="row">',
+        'SwitchLoupe <small>Community Edition　1.0 Beta 5 ・ 実機未検証</small></div><div class="row">',
         pill("DEMO ・ 模擬データ","warn") if demo else pill(r.get("mode")),
         pill("FAE 共有用" if shared else "ローカル保管用"),
         '</div></div><h1>'+title+'</h1><div class="bar"><div class="sub">'+text(r.get("time"))+
@@ -145,6 +145,11 @@ def render(r):
                         ("観測した VID",len(vids) if available else "—"),("確認候補",len(findings))]:
         add('<div class="metric"><small>'+key+'</small><b>'+text(number)+'</b></div>')
     add('</div>')
+    add('<section><h2>Bring-up Doctor</h2><p class="sub">実機未検証。IC は Linux の申告値です。DT は Device Tree、driver は系列推定、DEMO は合成例です。観測は合格を意味しません。</p>')
+    add(grid(['状態','対象','項目','観測値','次の確認'], [
+        [pill(c['level'],'warn' if c['level']=='要確認' else '')]+[text(c[k]) for k in ('target','item','observation','action')]
+        for c in r.get('doctor',[])]))
+    add('</section>')
     if diff:
         add('<section><h2>基準データからの変化</h2>')
         if r["diff"]:
@@ -153,7 +158,7 @@ def render(r):
             add('<p>比較対象の項目に差はありません。</p>')
         add('<p class="sub">採取元・再起動・カウンタのリセットを確認してから差を解釈してください。</p></section>')
     if not ports:
-        add('<section><h2>ポート情報がありません</h2><p>接続先、対象の Linux DSA ドライバ、Device Tree と SPI 接続、採取権限を確認してください。</p></section>')
+        add('<section><h2>ポート情報がありません</h2><p>接続先、対象の Linux DSA ドライバ、Device Tree と SPI / I²C 接続、採取権限を確認してください。</p></section>')
     if findings or warnings:
         add('<section><h2>最初に確認する項目</h2>')
         rows = [(pill("確認候補","warn"), text(x)) for x in findings]
@@ -183,6 +188,8 @@ def render(r):
         for n,p in ports.items():
             stats = p.get("stats")
             add('<h3>'+text(n)+'</h3>')
+            if p.get('mib'):
+                add(grid(['正規化 MIB','累積値'],[(text(k),text(v)) for k,v in p['mib'].items()]))
             if stats:
                 add(raw_panel('ポート統計　'+str(len(stats))+' 項目', stats))
             else:
@@ -191,7 +198,7 @@ def render(r):
                 for key,topic in (("ptp","PTP 対応能力"),("merge","MAC Merge"),("qdisc","キュー構成")):
                     add(raw_panel(topic,p.get(key)))
         add('</section>')
-    add('<section><h2>SPI と転送テーブル</h2>')
+    add('<section><h2>管理バスと転送テーブル</h2>')
     if r.get("spi"):
         for dev,stats in r["spi"].items():
             add('<h3>'+text(dev)+'</h3>')
@@ -200,7 +207,7 @@ def render(r):
             else:
                 add('<p class="sub">SPI 統計　未取得</p>')
     else:
-        add('<p class="sub">SPI 統計　未取得</p>')
+        add('<p class="sub">SPI 統計　対象外または未取得</p>')
     add('<p>FDB 件数　'+text(count(r,'fdb'))+'　 /　MDB 件数　'+text(count(r,'mdb'))+'</p>')
     if shared and r.get("learning"):
         add('<h3>FDB の対応関係（仮名・最大 100 件）</h3>')

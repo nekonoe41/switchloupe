@@ -2,7 +2,7 @@
 import os,subprocess,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-import collector
+import collector,bench
 
 @unittest.skipUnless(os.name=='posix','POSIX fixture')
 class Fixture(unittest.TestCase):
@@ -36,19 +36,28 @@ class Fixture(unittest.TestCase):
                 'ip':'''echo '[{"ifname":"lan3","flags":["UP","LOWER_UP"],"master":"br0"},{"ifname":"br0","linkinfo":{"info_kind":"bridge","info_data":{"vlan_protocol":"802.1Q"}}}]' ''',
                 'bridge':'''case "$2" in vlan) echo '[{"ifname":"lan3","vlans":[{"vlan":77,"flags":["PVID","Egress Untagged"]}]}]' ;; *) echo '[]' ;; esac''',
                 'devlink':'''echo '{"port":{"platform/test/2":{"netdev":"lan3","port":2}}}' ''',
-                'ethtool':'''case "$1" in -S) echo ' rx_errors: 7';; *) echo 'Speed: 1000Mb/s';echo 'Link detected: yes';; esac''',
+                'ethtool':'''case "$1" in -S) echo ' rx_errors: 7'; echo ' rx_crc_err: 0';; *) echo 'Speed: 1000Mb/s';echo 'Link detected: yes';; esac''',
                 'tc':"echo '[]'"}.items():
                 put('bin/'+name,'#!/bin/sh\n'+response+'\n').chmod(0o755)
             for cmd in ('grep','tr','cat','readlink','head'):
                 import shutil
                 (root/'bin'/cmd).symlink_to(shutil.which(cmd))
-            s=collector._QUERY.replace('/sys/class/', '$MOCK/sys/class/').replace('/sys/bus/', '$MOCK/sys/bus/').replace('/etc/','$MOCK/etc/').replace('/proc/','$MOCK/proc/')
-            s=s.replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:/usr/local/sbin','PATH="$MOCK/bin"')
-            # The two unquoted globs are the only expansions with a split risk.
-            s=s.replace('$MOCK/sys/class','"$MOCK"/sys/class').replace('$MOCK/sys/bus','"$MOCK"/sys/bus')
-            s=s.replace(' $MOCK/proc',' "$MOCK"/proc').replace(' $MOCK/etc',' "$MOCK"/etc')
-            res=subprocess.run(['/bin/sh','-s'],input=s,text=True,capture_output=True,env={'MOCK':str(root)},check=True)
-            with patch.object(collector,'_query',return_value=res.stdout):
+            def shell(script):
+                s=script.replace('/sys/class/', '$MOCK/sys/class/').replace('/sys/bus/', '$MOCK/sys/bus/').replace('/etc/','$MOCK/etc/').replace('/proc/','$MOCK/proc/')
+                s=s.replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:/usr/local/sbin','PATH="$MOCK/bin"')
+                # The two unquoted globs are the only expansions with a split risk.
+                s=s.replace('$MOCK/sys/class','"$MOCK"/sys/class').replace('$MOCK/sys/bus','"$MOCK"/sys/bus')
+                s=s.replace(' $MOCK/proc',' "$MOCK"/proc').replace(' $MOCK/etc',' "$MOCK"/etc')
+                res=subprocess.run(['/bin/sh','-s'],input=s,text=True,capture_output=True,env={'MOCK':str(root)},check=True)
+                return res.stdout
+            pre=shell(bench.PREFLIGHT)
+            with patch.object(collector,'_query',return_value=pre):
+                result=bench.preflight('mock')
+            self.assertEqual(result['status'],'READY' if model=='KSZ9477' else 'BLOCKED')
+            if model=='KSZ9477':
+                self.assertEqual(result['ports'][0]['bus'],'I2C' if 'i2c' in bus else 'SPI')
+            output=shell(collector._QUERY)
+            with patch.object(collector,'_query',return_value=output):
                 r=collector.collect('test')
             self.assertEqual(r['warnings'],[])
             self.assertEqual(r['ports']['lan3']['stats']['rx_errors'],7)

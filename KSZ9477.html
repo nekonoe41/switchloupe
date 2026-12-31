@@ -1,0 +1,267 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwitchLoupe Community Edition | KSZ9477 実機評価</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;color:#132f42;background:#f2f6f7;font:15px/1.8 "Segoe UI","Yu Gothic UI",sans-serif}
+header{background:#10283b;color:white;border-top:5px solid #22c5ac}main,header div{max-width:930px;margin:auto;padding:30px 24px}
+small,b,a{color:#006b61}header small{color:#84e8d6;font-weight:700;letter-spacing:1.8px}h1{font-size:34px;line-height:1.3;margin:10px 0}
+h2{font-size:20px;margin:0 0 12px}section{background:white;padding:22px 27px;border:1px solid #dae4e7;border-radius:13px;margin-bottom:18px}
+a.btn{background:#8ee9d5;border-radius:6px;display:inline-block;color:#10283b;padding:8px 14px;font-weight:700;text-decoration:none;margin:6px 10px 0 0}
+pre{background:#112e41;color:#e3ffff;border-radius:8px;padding:16px;overflow:auto;font-size:14px}td,th{border-bottom:1px solid #dae4e7;text-align:left;padding:9px;vertical-align:top}td:first-child{font-weight:bold}table{width:100%;border-collapse:collapse}li{margin:5px 0}code{overflow-wrap:anywhere}aside{padding:12px;background:#fff4de;border-left:4px solid #de962a}
+@media print{header,header small,header a.btn{background:white;color:#10283b}pre{white-space:pre-wrap;color:#10283b}}@media(max-width:600px){main,header div{padding:16px}section{padding:14px;overflow-x:auto}h1{font-size:26px}header small{letter-spacing:0}body{overflow-wrap:anywhere}}h2{border-left:5px solid #00796b;padding-left:12px}section{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}code{font:14px/1.6 Consolas,monospace}th{background:#e4f4f2}table{font-size:14px}ol,ul{padding-left:1.5em}header small{font-size:13px} @media print{h2,h3{break-after:avoid}tr,pre{break-inside:avoid}header div,main,section{padding:7px}body,table,code{font-size:11pt}section{border:none}}</style><header><div><img alt="" src="assets/mark.png" width="48" height="48" style="vertical-align:middle;border-radius:10px;margin-right:12px"><small>SwitchLoupe　 /　 COMMUNITY EDITION　 1.0 BETA 5.1</small>
+<h1>KSZ9477 実機評価ガイド</h1><p>EVB-KSZ9477　 /　 Linux DSA　 /　 実機未検証</p></div></header><main><section>
+<p><strong>SwitchLoupe CE 1.0 Beta 5.1 開発版 ｜ 2026-12-31 ｜ 実機未検証</strong></p>
+<p>EVB-KSZ9477（SAMA5D3 搭載）の初回評価用。目的は「Linux が認識した IC」「コネクタと IF の対応」「実際のフレーム到達」を別々の証拠で確かめること。Windows、BSP ビルド、SSH、実基板では未試験。量産規格やメーカー保証値を示す手順ではない。Beta 5 公開版では preflight と map-port は使えない。</p>
+</section><section><h2 id="1-用意するもの">1　用意するもの</h2>
+<table>
+<thead>
+<tr class="header">
+<th>機材</th>
+<th>数量</th>
+<th>選定と目的</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>EVB-KSZ9477</td>
+<td>1</td>
+<td>基板 Rev、搭載 IC、ジャンパの写真を記録。別製品の EVB-KSZ9477 系とは配線を混用しない</td>
+</tr>
+<tr class="even">
+<td>基板指定電源</td>
+<td>1</td>
+<td>DS50002594A は J8 に 5 V / 2 A、J7 はジャック給電、SW4 で電源投入。極性、端子、同梱の有無は現物で確認</td>
+</tr>
+<tr class="odd">
+<td>USB-UART</td>
+<td>1</td>
+<td>J10 用 3.3 V TTL、例 TTL-232R-3V3。GND と TX/RX を回路図で確認。VCC は接続しない。RS-232 直結不可</td>
+</tr>
+<tr class="even">
+<td>PC と管理経路</td>
+<td>1 式</td>
+<td>Windows 11 x64 または Linux、Python 3.10 以上の 3 系と zlib、OpenSSH。SSH 用の接続を評価中も維持する</td>
+</tr>
+<tr class="odd">
+<td>microSD とリーダー</td>
+<td>各 1</td>
+<td>既存の DSA 環境がなければ、内容を消去できる予備カードを用意。元の媒体は保管</td>
+</tr>
+<tr class="even">
+<td>通信端末 A・B</td>
+<td>各 1</td>
+<td>独立した Gigabit Ethernet 端末。転送評価時に使用。管理 PC と共用する場合は別 NIC と分離されたネットワーク名前空間を使用</td>
+</tr>
+<tr class="odd">
+<td>正常な Cat 5e 以上</td>
+<td>2 本＋管理用</td>
+<td>まず A を単独接続。転送試験時に B を追加。管理を別ポートに置くなら計 3 本</td>
+</tr>
+</tbody>
+</table>
+<p><strong>給電前に確認。</strong> 基板のシルクと回路図が一致しなければ中止。J12 は J10 のシリアルコンソールと区別する。評価中は J18 に外部 SPI/I²C マスタを追加しない。USB-SPI は不要。基板内の CPU 接続と管理バスは別経路。管理インターフェースが評価ポートを通る場合はそのケーブルを抜かず、独立した管理経路か基板上のローカル採取を先に確保する。</p>
+<h3 id="配線を記録する">配線を記録する</h3>
+<p>DS50002594A の回路図 B-3 による目安。<strong>J 番号とポート番号が一致しない。</strong> ソフトの index は DSA 番号。足し算で前面番号を決めない。P6 は同資料の MPU 接続（RGMII）。P7 / SFP は初回の銅線試験から除外する。</p>
+<table>
+<thead>
+<tr class="header">
+<th>物理ポート</th>
+<th>コネクタ</th>
+<th>Linux IF</th>
+<th>DSA index</th>
+<th>抜き差し・復帰</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1</td>
+<td>J2</td>
+<td>＿＿</td>
+<td>＿＿</td>
+<td>＿＿</td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td>J3</td>
+<td>＿＿</td>
+<td>＿＿</td>
+<td>＿＿</td>
+</tr>
+<tr class="odd">
+<td>P3</td>
+<td>J5</td>
+<td>＿＿</td>
+<td>＿＿</td>
+<td>＿＿</td>
+</tr>
+<tr class="even">
+<td>P4</td>
+<td>J1</td>
+<td>＿＿</td>
+<td>＿＿</td>
+<td>＿＿</td>
+</tr>
+<tr class="odd">
+<td>P5</td>
+<td>J4</td>
+<td>＿＿</td>
+<td>＿＿</td>
+<td>＿＿</td>
+</tr>
+</tbody>
+</table>
+</section><section><h2 id="2-linux-環境を選ぶ">2　Linux 環境を選ぶ</h2>
+<p><strong>最短経路は既に DSA が動く基板。</strong> J10 で起動ログを記録する。下記 MMC 設定の例は ttyS0、115200 baud。端末側は 8N1、フロー制御なしから確認。ログが読めなければ電圧、信号方向、GND、使用中のブート設定を照合する。評価用の隔離ネットワークを使い、メーカー独自ドライバや IBA の Web 画面が動くだけで DSA 対応とは判断しない。</p>
+<p>対象 Linux で実行する。ここではネットワーク設定を変更しない。</p>
+<pre class="sh"><code>uname -r
+cat /proc/sys/kernel/random/boot_id
+ip -j -d link show
+bridge -j vlan show
+devlink -j port show
+for n in /sys/class/net/*; do
+    test -r &quot;$n/device/of_node/compatible&quot; || continue
+    echo &quot;$n&quot;
+    tr &#39;\000&#39; &#39;\n&#39; &lt; &quot;$n/device/of_node/compatible&quot;
+    readlink -f &quot;$n/device&quot;
+    readlink -f &quot;$n/device/driver&quot;
+    cat &quot;$n/phys_port_name&quot;
+done</code></pre>
+<ul>
+<li>期待するのはポート単位の Linux IF、DT 先頭の <code>microchip,ksz9477</code>、バインド済み KSZ ドライバと SPI または I²C デバイス。型番は DT 申告値。シリコン ID の実読ではない。</li>
+<li>ip と bridge は iproute2 版の JSON 配列が必要。BusyBox のみ、構文エラー、権限不足の場合は BSP を修正。空の VLAN 配列は転送可否を示さない。</li>
+<li>sh、sysfs、procfs、cat、tr、readlink、grep、head、uname、ethtool を用意。devlink と tc も推奨。SSH 採取では基板の Python は不要。SSH サーバーと非対話の鍵認証を用意し、ホスト鍵を UART 等の独立した経路と照合。公開鍵を設定した評価用アカウントを使う。</li>
+</ul>
+<h3 id="dsa-環境がない場合だけ-予備-sd-で構築">DSA 環境がない場合だけ　予備 SD で構築</h3>
+<p>以下は Microchip の Linux 5.15 向け手順を出発点にした<strong>未ビルドの構築案</strong>。既存の保守対象 BSP が使えるならそちらを優先。Linux ビルド PC に Git、GNU make、C/C++ ツールチェーン、Buildroot のホスト依存を用意。旧 BSP は隔離評価に限定する。</p>
+<pre class="sh"><code>git clone https://github.com/Microchip-Ethernet/EVB-LAN9646.git
+cd EVB-LAN9646
+git switch --detach 2bc7e10ed90c53fe9013cdf04a7a641baede8769
+cd buildroot-at91-linux4sam-2022.10
+BR2_EXTERNAL=../ung_apps_external make O=ksz9477_5.15 atmel_sama5d3_xplained_ksz_5_15_mmc_defconfig
+cd ksz9477_5.15
+make menuconfig</code></pre>
+<ol type="1">
+<li><strong>そのままビルドしない。</strong> 確認した MMC 設定の <code>BR2_LINUX_KERNEL_DEFCONFIG</code> は <code>sama5_ksz</code>。Kernel の defconfig 名を <code>sama5_ksz_dsa</code> に変更。対象 DT は <code>at91-sama5d3_xplained_ung8071</code>。パッチの DTS には SPI と I²C の両ノードがある。ストラップと回路図を照合し、実際に使う側だけ有効にする。DTS 修正はボード固有の追加パッチとして保存する。対応を確定できない場合は通電試験へ進まない。</li>
+<li>iproute2・ethtool と必要な SSH サーバー、鍵の配備方法を確認。SSH を使わない場合は Python 3.10 以上と zlib を基板側に追加。設定保存後、下記でビルド。ビルド失敗や想定外の DTB なら書き込まない。</li>
+</ol>
+<pre class="sh"><code>grep -E &#39;^BR2_LINUX_KERNEL_(DEFCONFIG|INTREE_DTS_NAME)=&#39; .config
+make
+grep -E &#39;^CONFIG_NET_DSA(=|_MICROCHIP_KSZ)&#39; build/linux-*/.config
+ls -l images/*.dtb images/sdcard.img
+sha256sum images/sdcard.img</code></pre>
+<ol start="3" type="1">
+<li>NET_DSA と NET_DSA_MICROCHIP_KSZ_COMMON、使用バスの KSZ_SPI または KSZ9477_I2C が有効なことを確認。モジュールなら実機でロードを確認する。利用する DTB の内容、CPU ポート、phy-mode、IRQ、リセットとブートローダーが実際に選ぶファイルを照合。</li>
+<li>対象を容量・機器名で二重確認した予備 microSD のみにイメージライターで sdcard.img を書き込み、検証を有効にする。電源 OFF で挿入し、基板 Rev の起動手順で SD から起動。NAND の書換えは行わない。失敗時は電源を切り元の起動媒体・設定に戻す。起動ログで選択されたカーネルと DT を確認し、本節冒頭の確認に戻る。</li>
+</ol>
+</section><section><h2 id="3-pc-と事前チェック">3　PC と事前チェック</h2>
+<p>配布 ZIP を新規フォルダへ全展開。Windows PowerShell で展開先に移動する。<code>ksz-lab</code> は鍵とホスト鍵を登録した実在の SSH 別名に置換。下記の自動チェックは設定変更、バス走査、試験送信を行わない。preflight の出力は IF とバス識別子を含むので社内保管。</p>
+<pre class="powershell"><code>.\Check-Windows.cmd
+.\switchloupe.cmd --version
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes ksz-lab uname -r
+.\switchloupe.cmd preflight --ssh ksz-lab</code></pre>
+<p>Linux では展開先で <code>python3 -I -S -B switchloupe.pyz</code> をコマンド本体として使う。基板で直接実行する場合は <code>--ssh ksz-lab</code> を <code>--local</code> に置換する。</p>
+<table>
+<thead>
+<tr class="header">
+<th>状態</th>
+<th>判断と次の操作</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>READY / 0</td>
+<td>基本情報と CRC 項目を観測。型番とポート数を手で確認して先へ。ハードの合格ではない</td>
+</tr>
+<tr class="even">
+<td>REVIEW / 3</td>
+<td>MIB 欠測や補助ツール不足等。該当項目を解決して再確認。boot_id がなければ増分と配線照合は不可</td>
+</tr>
+<tr class="odd">
+<td>BLOCKED / 3</td>
+<td>iproute2、sysfs、型番や必須ツールを確認。採取の前に原因を解消</td>
+</tr>
+<tr class="even">
+<td>2 または 4</td>
+<td>引数、SSH、タイムアウト等。鍵照合を無効にせず、UART から起動状態を確認</td>
+</tr>
+</tbody>
+</table>
+</section><section><h2 id="4-ポート対応を実測する">4　ポート対応を実測する</h2>
+<p>管理用と別の 1 本だけを操作。試験 IF は管理上 UP とし、対向 A のリンク LED が安定した状態から開始。起動後の同一基板・同一 PC 時計で、各段階の状態が安定してから 1 行ずつ実行する。出力先は毎回新規。GUI の「スイッチを診断」でも 3 件の原本を作成できる。</p>
+<pre class="powershell"><code># 1. 接続中
+.\switchloupe.cmd diagnose --ssh ksz-lab --out p1-on
+# 2. 試験ケーブルだけを抜き、リンク消灯後
+.\switchloupe.cmd diagnose --ssh ksz-lab --out p1-off
+# 3. 同じケーブルを戻し、リンク点灯後
+.\switchloupe.cmd diagnose --ssh ksz-lab --out p1-back
+.\switchloupe.cmd map-port p1-on/snapshot.json p1-off/snapshot.json p1-back/snapshot.json</code></pre>
+<ul>
+<li>CANDIDATE / 0 は一意の UP → DOWN → UP。IF、device、index を表に転記し、LED と回路図で裏付ける。因果関係の証明ではない。</li>
+<li>UNKNOWN / 3 は未確定。複数リンクの変化、欠測、設定変更、再起動、時刻逆転、対象外 IC の混在を解消し再試験。旧 DEMO や共有 HTML は入力不可。</li>
+<li>各原本の横にある SHA256SUMS とフォルダを保つ。INCOMPLETE の出力は使用しない。管理ポートの試験はローカル採取か別の管理経路へ移して行う。</li>
+</ul>
+</section><section><h2 id="5-通信カウンタvlan">5　通信・カウンタ・VLAN</h2>
+<ol type="1">
+<li><strong>対照。</strong> 隔離環境で A と B を既知の同一 VLAN に接続。例として A は 192.0.2.10/24、B は 192.0.2.20/24、ゲートウェイなし。管理用ネットワークとは分離する。既存の bridge、PVID、タグと経路を記録。DSA ポートが独立状態なら、同一 VLAN の試験条件を別途設定できるまで転送試験は保留。</li>
+<li><strong>基準採取。</strong> 下記の before を採取。A と B の両方で試験 IF のキャプチャを開始。Linux の A で <code>ping -c 20 192.0.2.20</code>、B で <code>ping -c 20 192.0.2.10</code> を順に実行。これは評価者による試験通信。SwitchLoupe は送信しない。応答数、観測地点、送受信 MAC、時刻を記録。疎通だけで ASIC 転送を断定しない。</li>
+<li><strong>比較。</strong> 統計更新を待って after を取得。MIB 更新間隔が不明なら再採取して確かめる。例のスクリーニング目標は双方向各 20/20、CRC・アライメント増分 0、予期しないリンク断なし。ARP 等も含むポート全体のパケット増分は 20 と一致するとは限らない。欠測は 0 と区別し、増分不明なら再試験。</li>
+<li><strong>分離。</strong> 事前に用意した別 VLAN の遮断条件で既知の識別用フレームの送出と受信を両端で記録。許可条件の前後対照を取り、遮断側への漏れ 0 を確認。ping 無応答だけでは判定不可。タグを確認する場合は NIC のタグ除去を考慮し、必要に応じて TAP を使用。試験後は隔離環境を元の構成に戻す。</li>
+</ol>
+<pre class="powershell"><code>.\switchloupe.cmd diagnose --ssh ksz-lab --out before
+# ここで対向端末間の試験を行う
+.\switchloupe.cmd diagnose --ssh ksz-lab --out after
+.\switchloupe.cmd diff before/snapshot.json after/snapshot.json --out comparison</code></pre>
+</section><section><h2 id="6-結果の残し方">6　結果の残し方</h2>
+<p>記録欄に基板 Rev、IC 刻印、ストラップ、電源、BSP コミット、DTB / イメージの SHA-256、カーネル、試験者、日時、管理経路を記載。下の表を試験ごとに複製する。</p>
+<table>
+<thead>
+<tr class="header">
+<th>試験</th>
+<th>期待値</th>
+<th>実測 / 証拠</th>
+<th>判定</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>管理経路</td>
+<td>実装と DT・バス一致</td>
+<td>UART ログ・事前チェック</td>
+<td>未実施</td>
+</tr>
+<tr class="even">
+<td>対応表</td>
+<td>1 本ずつ切断・復帰</td>
+<td>3 原本・LED</td>
+<td>未実施</td>
+</tr>
+<tr class="odd">
+<td>疎通</td>
+<td>同一 VLAN 双方向各 20/20</td>
+<td>両端記録</td>
+<td>未実施</td>
+</tr>
+<tr class="even">
+<td>MIB</td>
+<td>CRC・アライメント増分 0</td>
+<td>comparison/report.html</td>
+<td>未実施</td>
+</tr>
+<tr class="odd">
+<td>遮断</td>
+<td>対照成立・漏れ 0</td>
+<td>両端の採取記録</td>
+<td>未実施</td>
+</tr>
+</tbody>
+</table>
+<p>採取終了値 0 は処理完了。3 は PARTIAL / NO_DEVICE。検出なしなら電源・起動ログ・DT・ドライバから、CRC 増加ならケーブル・相手 PHY・速度条件から一要因ずつ切り分ける。原本・PCAP は内部保管。外部共有は型番・VID・統計の開示可否を確認した FAE.html のみに限定する。</p>
+</section><section><h2 id="根拠資料">根拠資料</h2>
+<ul>
+<li><a href="https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/UserGuides/50002594A.pdf">Microchip EVB-KSZ9477、DS50002594A §3・付録 B</a></li>
+<li><a href="https://www.microchip.com/content/dam/mchp/documents/UNG/ApplicationNotes/ApplicationNotes/AN3761-KSZ-DSA-Driver-Utilization-00003761A.pdf">Microchip AN3761、DS00003761A、Linux DSA と CPU ポート</a></li>
+<li><a href="https://support.microchip.com/s/article/Instructions-for-Building-EVB-KSZ9477-Image--Kernel-version-5-x-and-Above">Microchip 5.x 以降のビルド手順</a></li>
+<li><a href="https://github.com/Microchip-Ethernet/EVB-LAN9646/blob/2bc7e10ed90c53fe9013cdf04a7a641baede8769/ung_apps_external/configs/atmel_sama5d3_xplained_ksz_5_15_mmc_defconfig">確認した MMC 設定</a></li>
+<li><a href="https://github.com/Microchip-Ethernet/EVB-LAN9646/blob/2bc7e10ed90c53fe9013cdf04a7a641baede8769/ung_apps_external/patches/linux-linux4microchip-2022.10/004-ksz_cfg.patch">同じ版の DSA 設定と DTS</a></li>
+<li><a href="https://github.com/Microchip-Ethernet/EVB-LAN9646/blob/2bc7e10ed90c53fe9013cdf04a7a641baede8769/ung_apps_external/board/microchip/sama5d3_xplained_ksz/uboot-mmc.txt">MMC のコンソール設定</a></li>
+</ul>
+</section></main></html>

@@ -1,13 +1,19 @@
 <img src="assets/switchloupe.png" width="96" alt="SwitchLoupe">
 
-# SwitchLoupe Community Edition 1.0 Beta 5
+# SwitchLoupe Community Edition 1.0 Beta 5.1
 
 > [!WARNING]
 > **実機未検証の評価版です。** Linux ホスト上の模擬試験のみ実施。Windows GUI、実際の SSH 接続、SPI / I²C 通信、LAN9645x・KSZ 実基板での採取・転送は未検証です。量産の合否判定には使えません。
 >
 > **Not tested on physical hardware.** Linux host and simulated tests only. Windows GUI, live SSH, SPI, I²C and on-board acquisition and forwarding remain unverified. Do not use for production acceptance.
 
-[Beta 5 downloads](https://github.com/nekonoe41/switchloupe/releases/tag/v1.0.0-beta.5)
+**[KSZ9477 実機評価ガイド](KSZ9477.md)** ・ Beta 5.1 開発版。新機能はこのブランチを [ビルド](BUILD.md) して使用してください。既存の Beta 5 リリースには含まれません。
+
+- `switchloupe.cmd preflight --ssh ksz-lab` で KSZ9477 の採取環境を事前確認。READY は環境チェックのみ。REVIEW / BLOCKED は終了値 3。
+- `switchloupe.cmd map-port on/snapshot.json off/snapshot.json back/snapshot.json` で接続・切断・復帰から対応候補を表示。UNKNOWN は終了値 3。結果は内部保管。
+- GUI の「KSZ9477 評価」から同梱ガイドを開けます。新しい 2 コマンドは CLI 専用です。
+
+[Previous Beta 5 downloads](https://github.com/nekonoe41/switchloupe/releases/tag/v1.0.0-beta.5)
 
 **See inside your Ethernet switch.**
 
@@ -37,7 +43,7 @@ Bring-up Doctor は Linux の DT と管理経路から IC を自動識別しま�
 
 ## クイックスタート
 
-配布用 **SwitchLoupe-CE-1.0-Beta5-Portable.zip** を全展開します。まず **DEMO.html** をブラウザで開くと、実機や Python がなくても正常時と異常時の差を確認できます。**FAE-DEMO.html** は共有用の表示例です。
+配布用 **SwitchLoupe-CE-1.0-Beta5.1-Portable.zip** を全展開します。まず **DEMO.html** をブラウザで開くと、実機や Python がなくても正常時と異常時の差を確認できます。**FAE-DEMO.html** は共有用の表示例です。
 
 Beta 3 / 4 の原本はコピーせず直接読み込めます。再出力は新しい保存先を使ってください。新しい GUI の保存先は `%LOCALAPPDATA%\SwitchLoupe-Community\runs` です。旧フォルダは移動しません。
 
@@ -112,7 +118,7 @@ lab-switch を登録済みの接続先に変更します。対象 Linux で実�
 Compare the Portable ZIP hash with the release SHA256SUMS before extraction. In PowerShell, run the following from the download folder.
 
 ```powershell
-Get-FileHash .\SwitchLoupe-CE-1.0-Beta5-Portable.zip -Algorithm SHA256
+Get-FileHash .\SwitchLoupe-CE-1.0-Beta5.1-Portable.zip -Algorithm SHA256
 ```
 
 [Package checks](evidence/package.log) · [Host tests](evidence/tests.log) · [Hardware](HARDWARE.md)

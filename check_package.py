@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='SwitchLoupe 評価 & ') as t:
     for name in ('SwitchLoupe.ps1','switchloupe.cmd'):
         assert 'launch.py' in (folder/name).read_text(encoding='utf-8-sig')
     with zipfile.ZipFile(folder/'switchloupe.pyz') as z:
-        assert set(z.namelist())=={'LICENSE','NOTICE.txt','__main__.py','community.py','report.py','assets/mark.png','collector.py','doctor.py','captures.py'}
+        assert set(z.namelist())=={'LICENSE','NOTICE.txt','__main__.py','community.py','report.py','assets/mark.png','collector.py','doctor.py','bench.py','captures.py'}
         for name in z.namelist():
             raw=z.read(name)
             assert raw==(source/name).read_bytes()
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix='SwitchLoupe 評価 & ') as t:
         return p.stdout.decode()
     run(entry='verify.py')
     run('selftest',entry='switchloupe.pyz')
-    assert run('--version').strip()=='1.0.0-beta.5'
+    assert run('--version').strip()=='1.0.0-beta.5.1'
     if os.name=='nt':
         def via_cmd(entry, args, runtime, expected):
             env=dict(os.environ,SWITCHLOUPE_PYTHON=runtime)
@@ -70,9 +70,28 @@ with tempfile.TemporaryDirectory(prefix='SwitchLoupe 評価 & ') as t:
     for key in ('apply','recover','hil','plan','--registers','--tas','--execute','--commit','--acceptance'):
         run(key,rc=2)
     run('diagnose',rc=2)
+    run('preflight',rc=2)
+    run('preflight','--ssh','-invalid',rc=2)
+    run('preflight','--ssh=-invalid',rc=4)
+    run('map-port',rc=2)
     run('demo','--out','テスト A')
     run('demo','--out','テスト A',rc=4)
     a=folder/'examples'
+    demo=[a/(k+'.json') for k in ['normal','fault','normal']]
+    assert json.loads(run('map-port',*demo,rc=3))['status']=='UNKNOWN'
+    fixtures=[]
+    for i in range(3):
+        doc=json.loads(demo[0].read_text(encoding='utf8'))
+        doc.update(mode='LIVE',time=f'2026-12-01T00:00:0{i}+00:00')
+        for p in doc['ports'].values():
+            p['evidence']='DT'
+        doc['ports']['lan2']['link']=i!=1
+        f=dest/f'mock-{i}.json'
+        f.write_text(json.dumps(doc),encoding='utf8')
+        fixtures.append(f)
+    match=json.loads(run('map-port',*fixtures))
+    assert match['status']=='CANDIDATE' and match['interface']=='lan2'
+    print('PASS synthetic link cycle and DEMO rejection')
     run('report',a/'normal.json','--out','out')
     x=json.loads(run('diff',a/'normal.json',a/'fault.json','--out','比較','--json'))
     assert any('+128' in s for s in x['diff'])

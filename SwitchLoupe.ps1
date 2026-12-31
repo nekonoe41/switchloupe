@@ -61,7 +61,7 @@ function Show-Issue($message) {
         [void][Windows.Forms.MessageBox]::Show($main,[string]$message,'SwitchLoupe','OK','Warning')
     }
 }
-$main = New-UiForm 'SwitchLoupe Community Edition 1.0 Beta 5' 570
+$main = New-UiForm 'SwitchLoupe Community Edition 1.0 Beta 5.1' 570
 $banner = New-UiElement $main card '' 0 0 770 92 $navy 'White'
 $mark = [Windows.Forms.PictureBox]::new()
 $mark.SetBounds(20,12,68,68)
@@ -69,7 +69,7 @@ $mark.SizeMode = 'Zoom'
 $mark.Image = [Drawing.Image]::FromFile((Join-Path $rootDir 'assets\mark.png'))
 $banner.Controls.Add($mark)
 $null = New-UiElement $banner label 'SwitchLoupe' 99 8 355 46 $navy 'White' 23 $true
-$null = New-UiElement $banner label 'COMMUNITY EDITION   /   1.0 BETA 5' 101 53 390 25 $navy '#8CE0D1' 10 $true
+$null = New-UiElement $banner label 'COMMUNITY EDITION   /   1.0 BETA 5.1' 101 53 390 25 $navy '#8CE0D1' 10 $true
 $null = New-UiElement $banner label 'LAN9645x  /  KSZ' 512 19 242 30 $navy 'White' 12 $true
 $null = New-UiElement $banner label '個人開発・非公式    /    BSD-3-Clause' 513 49 241 25 $navy '#C0D6E6' 10
 $targetBox = New-UiElement $main card '' 24 110 722 158 'White' $navy
@@ -92,8 +92,10 @@ $share = New-UiElement $resultBox button 'FAE 向け資料を確認して保存'
 $folder = New-UiElement $resultBox button '保存先を開く' 507 53 193 40 '#E5EFF6' $navy 10 $true
 $null = New-UiElement $resultBox label '詳細レポートや元の記録は社内保管用です。共有前に必ず内容を確認してください。' 18 101 690 30 'White' $muted 10
 $helpButton = New-UiElement $main button '必要機材と配線' 580 526 162 33 '#DFF4EF' $green 10 $true
+$benchHelp = New-UiElement $main button 'KSZ9477 評価' 423 526 149 33 '#DFF4EF' $green 10 $true
+$benchHelp.Add_Click({ Open-LocalDocument (Join-Path $rootDir 'KSZ9477.html') })
 $helpButton.Add_Click({ Open-LocalDocument (Join-Path $rootDir 'Hardware.html') })
-$null = New-UiElement $main label '保存先    %LOCALAPPDATA%\SwitchLoupe-Community\runs' 27 524 545 33 $paper $muted 9
+$null = New-UiElement $main label '保存先    %LOCALAPPDATA%\SwitchLoupe-Community\runs' 27 524 393 33 $paper $muted 9
 $view.Enabled = $false
 $share.Enabled = $false
 $folder.Enabled = $false

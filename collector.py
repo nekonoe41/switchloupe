@@ -108,7 +108,7 @@ printf '\n@@DONE\n'
 """
 
 
-def _query(host):
+def _query(host, script=_QUERY):
     if host is None:
         if not sys.platform.startswith("linux"):
             raise ValueError("Windows では SSH 接続先を指定してください")
@@ -124,7 +124,7 @@ def _query(host):
                "-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=8",
                host, "sh -s"]
     try:
-        p = subprocess.run(cmd, input=_QUERY.encode("ascii"), capture_output=True,
+        p = subprocess.run(cmd, input=script.encode("ascii"), capture_output=True,
                            timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired as exc:
         raise ValueError("90 秒以内に応答なし。接続先と機器の負荷を確認") from exc
@@ -186,6 +186,20 @@ def _index(devlink, name, phys):
     if len(set(candidates)) == 1 and re.fullmatch("[0-8]", candidates[0]):
         return int(candidates[0])
     return None
+
+
+def parse_stats(raw):
+    stats = {}
+    duplicates = set()
+    for label, value in re.findall(
+            r"(?m)^[ \t]*([^:\n]+):[ \t]*([0-9]+)[ \t]*$", raw or ""):
+        label = label.strip()
+        if label in stats:
+            duplicates.add(label)
+        stats[label] = int(value)
+    for label in duplicates:
+        del stats[label]
+    return stats, duplicates
 
 
 def collect(host, progress=None):
@@ -283,16 +297,7 @@ def collect(host, progress=None):
             vlans = None
         if vlans is None:
             warnings.append(name + " VLAN 行なし・形式不明")
-        stats = {}
-        duplicates = set()
-        for label, value in re.findall(
-                r"(?m)^[ \t]*([^:\n]+):[ \t]*([0-9]+)[ \t]*$", data.get("stats."+name) or ""):
-            label = label.strip()
-            if label in stats:
-                duplicates.add(label)
-            stats[label] = int(value)
-        for label in duplicates:
-            del stats[label]
+        stats, duplicates = parse_stats(data.get("stats."+name))
         if duplicates:
             warnings.append(name + " 重複 MIB 項目を除外")
         index = _index(devlink, name, phys)

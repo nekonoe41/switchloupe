@@ -1,5 +1,18 @@
 test_ksz_shell (test_batch.Fixture.test_ksz_shell) ... ok
 test_shell (test_batch.Fixture.test_shell) ... ok
+test_busybox (test_bench.Bench.test_busybox) ... ok
+test_candidate (test_bench.Bench.test_candidate) ... ok
+test_demo (test_bench.Bench.test_demo) ... ok
+test_disabled_port (test_bench.Bench.test_disabled_port) ... ok
+test_duplicate (test_bench.Bench.test_duplicate) ... ok
+test_fails_to_return (test_bench.Bench.test_fails_to_return) ... ok
+test_missing (test_bench.Bench.test_missing) ... ok
+test_missing_crc (test_bench.Bench.test_missing_crc) ... ok
+test_moved (test_bench.Bench.test_moved) ... ok
+test_reboot (test_bench.Bench.test_reboot) ... ok
+test_same_time (test_bench.Bench.test_same_time) ... ok
+test_shifted_vlan (test_bench.Bench.test_shifted_vlan) ... ok
+test_two_changes (test_bench.Bench.test_two_changes) ... ok
 test_ad (test_ce.CE.test_ad) ... ok
 test_changed (test_ce.CE.test_changed) ... ok
 test_empty (test_ce.CE.test_empty) ... ok
@@ -40,6 +53,6 @@ test_recomputed (test_doctor.Doctor.test_recomputed) ... ok
 test_reports (test_doctor.Doctor.test_reports) ... ok
 
 ----------------------------------------------------------------------
-Ran 40 tests in 0.719s
+Ran 53 tests in 0.679s
 
 OK

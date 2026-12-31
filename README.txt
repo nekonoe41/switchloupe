@@ -1,6 +1,7 @@
-SwitchLoupe Community Edition 1.0 Beta 5   |   1.0.0-beta.5   |   Windows 11 x64
+SwitchLoupe Community Edition 1.0 Beta 5.1   |   1.0.0-beta.5.1   |   Windows 11 x64
 2026-12-31   評価用・未署名   /   Microchip 公式製品ではありません
 
+KSZ9477 の実機評価は KSZ9477.html から始めてください。開発版・実機未検証。
 必要機材と配線の確認は Hardware.html を開いてください。
 
 Bring-up Doctor は Linux の DT と管理経路から IC を自動識別します。実チップ ID は未読です。CRC・アライメント・破棄は累計です。別名の値が違う場合は合算せず未判定とします。FAE 版にも型番・バス種別・統計・VID が残ります。共有前に確認してください。LAN937x は対象外です。

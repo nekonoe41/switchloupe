@@ -121,7 +121,7 @@ def render(r):
     parts = [
         HEAD,
         '<header><div><div class="bar"><div class="brand"><img alt="" width="42" height="42" class="logo" src="data:image/png;base64,'+MARK+'">'
-        'SwitchLoupe <small>Community Edition　1.0 Beta 5 ・ 実機未検証</small></div><div class="row">',
+        'SwitchLoupe <small>Community Edition　1.0 Beta 5.1 ・ 実機未検証</small></div><div class="row">',
         pill("DEMO ・ 模擬データ","warn") if demo else pill(r.get("mode")),
         pill("FAE 共有用" if shared else "ローカル保管用"),
         '</div></div><h1>'+title+'</h1><div class="bar"><div class="sub">'+text(r.get("time"))+

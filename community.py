@@ -1,8 +1,8 @@
-"""SwitchLoupe Community 1.0 Beta 5. Read-only acquisition and offline reports."""
+"""SwitchLoupe Community 1.0 Beta 5.1. Read-only acquisition and offline reports."""
 import argparse,datetime as dt,hashlib,json,os,re,sys,tempfile
 from pathlib import Path
 
-VERSION='1.0.0-beta.5'
+VERSION='1.0.0-beta.5.1'
 SCHEMA='switchloupe.community/1'
 from doctor import COUNTERS, MODELS, BUS, EVIDENCE, KSZ, examine
 SPI=('errors','timedout','messages','transfers')
@@ -198,6 +198,12 @@ def main(argv=None):
     p=argparse.ArgumentParser(prog='switchloupe',description='SwitchLoupe Community Edition | Read-only Ethernet switch diagnostics',allow_abbrev=False)
     p.add_argument('--version',action='version',version=VERSION)
     sub=p.add_subparsers(dest='command',required=True)
+    pre=sub.add_parser('preflight',help='KSZ9477 の採取環境を確認',allow_abbrev=False)
+    group=pre.add_mutually_exclusive_group(required=True)
+    group.add_argument('--ssh',metavar='HOST')
+    group.add_argument('--local',action='store_true')
+    mapping=sub.add_parser('map-port',help='KSZ9477 の接続・切断・復帰を照合',allow_abbrev=False)
+    mapping.add_argument('snapshots',nargs=3,metavar='SNAPSHOT')
     pc=sub.add_parser('pcap',allow_abbrev=False,help='保存済み通信記録の比較')
     pc.add_argument('plan')
     for cmd in ('demo','diagnose','report','diff','selftest'):
@@ -216,6 +222,14 @@ def main(argv=None):
         if cmd=='diff':q.add_argument('previous');q.add_argument('snapshot')
     a=p.parse_args(argv)
     try:
+        if a.command in ('preflight','map-port'):
+            from bench import preflight, map_port
+            if a.command=='preflight':
+                result=preflight(a.ssh)
+            else:
+                result=map_port(*(load(f) for f in a.snapshots))
+            print(json.dumps(result,ensure_ascii=False,indent=2))
+            return 0 if result['status'] in ('READY','CANDIDATE') else 3
         if a.command=='pcap':
             from captures import check
             h=check(a.plan)

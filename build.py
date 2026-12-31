@@ -16,12 +16,12 @@ def main():
     (out/'assets').mkdir()
     for name in ('switchloupe.ico','switchloupe.png','mark.png'):
         shutil.copyfile(src/'assets'/name,out/'assets'/name)
-    for f in ['LICENSE','NOTICE.txt','Find-Python.cmd','Start.cmd','SwitchLoupe.ps1','Check-Windows.cmd','switchloupe.cmd','README.txt','Guide.html','Hardware.html','launch.py','verify.py']:
+    for f in ['LICENSE','NOTICE.txt','Find-Python.cmd','Start.cmd','SwitchLoupe.ps1','Check-Windows.cmd','switchloupe.cmd','README.txt','Guide.html','Hardware.html','KSZ9477.html','launch.py','verify.py']:
         data=(src/f).read_bytes()
         if f.endswith(('.cmd','.txt')):data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
         (out/f).write_bytes(data)
     with zipfile.ZipFile(out/'switchloupe.pyz','x') as z:
-        for f in ['LICENSE','NOTICE.txt','__main__.py','community.py','report.py','assets/mark.png','collector.py','doctor.py','captures.py']:
+        for f in ['LICENSE','NOTICE.txt','__main__.py','community.py','report.py','assets/mark.png','collector.py','doctor.py','bench.py','captures.py']:
             zip_entry(z,f,(src/f).read_bytes())
     for rel in ('ethernet.json','pcap/probe.json','pcap/probe-leak.json','pcap/tx.pcap',
                 'pcap/rx.pcap','pcap/blocked.pcap','pcap/leak.pcap'):
@@ -37,7 +37,7 @@ def main():
     for k,name in [('FAE','FAE-DEMO'),('report','DEMO')]:
         shutil.copyfile(a.dest/'demo'/(k+'.html'),out/(name+'.html'))
     (out/'SHA256SUMS').write_bytes(''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.relative_to(out).as_posix()+'\n' for f in sorted(out.rglob('*')) if f.is_file()).encode())
-    with zipfile.ZipFile(a.dest/'SwitchLoupe-CE-1.0-Beta5-Portable.zip','x') as z:
+    with zipfile.ZipFile(a.dest/'SwitchLoupe-CE-1.0-Beta5.1-Portable.zip','x') as z:
         for f in sorted(out.rglob('*')):
             if f.is_file():zip_entry(z,f.relative_to(a.dest).as_posix(),f.read_bytes())
 if __name__=='__main__':main()

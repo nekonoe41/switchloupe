@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "simulated": true,
+  "complete": true,
+  "preserve_tags": true,
+  "controls_verified": true,
+  "common_hw_clock": true,
+  "clock_error_ns": 10,
+  "flow": {
+    "kind": "probe",
+    "run_id": "1122334455667788",
+    "count": 2
+  },
+  "tx": {
+    "capture": "tx.pcap",
+    "vlan": 100,
+    "pcp": 5
+  },
+  "receivers": [
+    {
+      "name": "out",
+      "capture": "rx.pcap",
+      "vlan": "untagged",
+      "max_latency_ns": 500
+    },
+    {
+      "name": "isolated",
+      "capture": "leak.pcap",
+      "block": true
+    }
+  ]
+}

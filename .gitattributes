@@ -1,0 +1,7 @@
+* -text
+*.pcap binary
+*.zip binary
+*.ico binary
+*.png binary
+*.cmd whitespace=cr-at-eol
+*.ps1 whitespace=cr-at-eol

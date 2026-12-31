@@ -1,0 +1,33 @@
+test_shell (test_batch.Fixture.test_shell) ... ok
+test_ad (test_ce.CE.test_ad) ... ok
+test_changed (test_ce.CE.test_changed) ... ok
+test_empty (test_ce.CE.test_empty) ... ok
+test_fdb_alias (test_ce.CE.test_fdb_alias) ... ok
+test_html (test_ce.CE.test_html) ... ok
+test_interruption (test_ce.CE.test_interruption) ... ok
+test_live_mock (test_ce.CE.test_live_mock) ... ok
+test_malformed_vlan (test_ce.CE.test_malformed_vlan) ... ok
+test_no_mix (test_ce.CE.test_no_mix) ... ok
+test_no_overwrite (test_ce.CE.test_no_overwrite) ... ok
+test_partial (test_ce.CE.test_partial) ... ok
+test_pcap_observation (test_ce.CE.test_pcap_observation) ... ok
+test_previous_snapshot (test_ce.CE.test_previous_snapshot) ... ok
+test_privacy_and_comparison (test_ce.CE.test_privacy_and_comparison) ... ok
+test_reboot (test_ce.CE.test_reboot) ... ok
+test_reset (test_ce.CE.test_reset) ... ok
+test_unknown_schema (test_ce.CE.test_unknown_schema) ... ok
+test_unsupported (test_ce.CE.test_unsupported) ... ok
+test_allowed_command_set (test_collect.Collect.test_allowed_command_set) ... ok
+test_invalid_host (test_collect.Collect.test_invalid_host) ... ok
+test_mdb_groups (test_collect.Collect.test_mdb_groups) ... ok
+test_missing_optional (test_collect.Collect.test_missing_optional) ... ok
+test_missing_switch (test_collect.Collect.test_missing_switch) ... ok
+test_normal (test_collect.Collect.test_normal) ... ok
+test_torn (test_collect.Collect.test_torn) ... ok
+test_unknown_mapping (test_collect.Collect.test_unknown_mapping) ... ok
+test_vlan_drift (test_collect.Collect.test_vlan_drift) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.162s
+
+OK

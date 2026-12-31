@@ -1,0 +1,28 @@
+Host linux 3.12.16
+SwitchLoupe-CE-1.0-Beta4-Portable.zip 102428 cdee71447b9c9d53d805470c7fa130b3a957ac4a2893d3ecd4720e9bd671a56b
+PASS BSD identity, external Python launchers and runtime exclusion
+PASS manifest 27 entries
+PASS code matches CE source, no RC3 binary or configuration entry points
+PASS verify.py default 0
+PASS switchloupe.pyz selftest 0
+PASS launch.py --version 0
+SKIP Windows CMD, PowerShell and GUI tests on this host
+PASS launch.py apply 2
+PASS launch.py recover 2
+PASS launch.py hil 2
+PASS launch.py plan 2
+PASS launch.py --registers 2
+PASS launch.py --tas 2
+PASS launch.py --execute 2
+PASS launch.py --commit 2
+PASS launch.py --acceptance 2
+PASS launch.py diagnose 2
+PASS launch.py demo 0
+PASS launch.py demo 4
+PASS launch.py report 0
+PASS launch.py diff 0
+PASS launch.py pcap 0
+PASS launch.py pcap 0
+PASS logo, offline reports and guide assets
+PASS guide links, reports, FAE aliases, demo vs regenerated outputs, manifest after tests
+No browser rendering, SSH session, board or live traffic tests.

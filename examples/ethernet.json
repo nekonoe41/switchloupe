@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "flow": {"kind":"ethernet","src":"02:00:00:00:00:01","dst":"02:00:00:00:00:02","ethertype":2048,"count":10},
+  "tx": {"capture":"input.pcap","vlan":100},
+  "receivers": [{"name":"access","capture":"output.pcap","vlan":"untagged"}],
+  "complete":false,
+  "preserve_tags":false
+}

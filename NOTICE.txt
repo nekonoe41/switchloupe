@@ -1,0 +1,20 @@
+SwitchLoupe Community Edition
+Copyright (c) 2026, nekonoe41
+SPDX-License-Identifier BSD-3-Clause
+
+An independent personal project. This utility is not affiliated with, endorsed
+by or supported by Microchip Technology Inc. Product names identify compatible
+or referenced hardware. Trademarks belong to their respective owners.
+
+The distribution contains SwitchLoupe code, documentation and synthetic examples.
+The Python interpreter, Windows components, OpenSSH, Linux kernel, BSP, drivers
+and target utilities are separate prerequisites under their respective terms.
+The BSD license in LICENSE applies to SwitchLoupe. It grants no rights to
+third-party brands or separately obtained components.
+
+個人による非公式のプロジェクトです。Microchip Technology Inc. による
+開発、推奨、サポートを受けた製品ではありません。商標は各権利者に帰属します。
+Python 実行環境などの外部ソフトは別途入手し、各提供元の条件に従ってください。
+
+SwitchLoupe artwork was created with OpenAI image generation. The project
+includes its PNG and ICO assets under the same BSD-3-Clause terms.
